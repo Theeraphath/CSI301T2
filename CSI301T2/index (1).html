@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InnovateFund | Blockchain Crowdfunding</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"></script>
+  <style>
+    :root{--bg:#f5f7fb;--ink:#172033;--muted:#68738a;--line:#e6eaf1;--orange:#f28c28;--orange2:#ffb45e;--navy:#14213d;--green:#15956b;--red:#d94c4c;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Tahoma,sans-serif}
+    button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}
+    .topbar{background:var(--navy);color:white;padding:16px max(5vw,20px);display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:5}
+    .brand{font-weight:850;font-size:21px;letter-spacing:-.5px}.brand span{color:var(--orange2)}
+    .wallet{background:#fff;color:var(--navy);padding:11px 16px;border-radius:12px;font-weight:750}
+    .wrap{max-width:1180px;margin:auto;padding:30px 20px 60px}
+    .hero{background:linear-gradient(120deg,#14213d,#263e68);color:white;border-radius:24px;padding:38px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:center;overflow:hidden}
+    .eyebrow{color:#ffc27e;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+    h1{font-size:clamp(30px,5vw,48px);line-height:1.12;margin:12px 0}.hero p{color:#d3dced;line-height:1.7;max-width:600px}
+    .hero-stat{background:#ffffff12;border:1px solid #ffffff20;padding:22px;border-radius:18px}.hero-stat strong{font-size:30px;display:block;margin:8px 0}.hero-stat small{color:#d3dced}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:28px 0 18px;flex-wrap:wrap}.toolbar h2{margin:0;font-size:23px}
+    .btn{background:var(--orange);color:#fff;padding:11px 16px;border-radius:11px;font-weight:750;transition:.2s}.btn:hover{filter:brightness(.96);transform:translateY(-1px)}.btn.dark{background:var(--navy)}.btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 5px 20px #1d2b4408}
+    .campaign-card{display:flex;flex-direction:column;min-height:260px}.tag{display:inline-flex;background:#fff1e3;color:#b9610b;padding:6px 10px;border-radius:30px;font-size:11px;font-weight:800;width:max-content}
+    .campaign-card h3{margin:14px 0 7px;font-size:19px}.desc{color:var(--muted);font-size:13px;line-height:1.55;min-height:40px}
+    .progress{height:8px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:15px 0 8px}.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:20px}
+    .numbers{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.numbers b{color:var(--ink)}
+    .card-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:18px}.muted{color:var(--muted)}.empty{grid-column:1/-1;text-align:center;padding:45px;color:var(--muted)}
+    .section{margin-top:34px}.section h2{font-size:22px;margin:0 0 15px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stat{background:#f8f9fc;border-radius:14px;padding:16px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:7px}
+    .modal{display:none;position:fixed;inset:0;background:#101a2dcc;z-index:10;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modal-box{background:white;border-radius:20px;width:min(650px,100%);max-height:90vh;overflow:auto;padding:24px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h2{margin:0}.close{background:#f0f2f6;border-radius:9px;padding:8px 12px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:800;color:#4d5870}.field input,.field textarea,.field select{border:1px solid #dfe4ed;border-radius:10px;padding:12px;outline:none;width:100%;background:white}.field textarea{min-height:80px;resize:vertical}.field input:focus,.field textarea:focus{border-color:var(--orange)}
+    .milestone-row{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-bottom:9px}.milestone-row input{min-width:0;border:1px solid #dfe4ed;border-radius:9px;padding:10px}.remove{background:#fff0f0;color:var(--red);border-radius:9px;padding:0 12px}
+    .detail-title{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.milestone{border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:12px}.milestone-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.status{font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px;background:#edf1f7;color:#536078}.status.done{background:#e4f7ef;color:#137b59}.status.wait{background:#fff3e4;color:#a85a0b}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.actions input{flex:1;min-width:170px;border:1px solid var(--line);border-radius:9px;padding:10px}
+    .notice{padding:12px 14px;border-radius:11px;background:#fff7ed;color:#94500d;font-size:12px;line-height:1.6;margin-bottom:14px}.footer{text-align:center;color:#929bad;font-size:12px;padding:35px 10px}
+    #toast{position:fixed;right:20px;bottom:20px;z-index:20;background:#172033;color:white;padding:13px 17px;border-radius:12px;max-width:min(420px,calc(100% - 40px));display:none;box-shadow:0 8px 30px #0003}
+    @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+    @media(max-width:580px){.grid{grid-template-columns:1fr}.topbar{padding:13px 16px}.brand{font-size:18px}.wrap{padding:20px 14px}.hero{padding:25px 20px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.milestone-row{grid-template-columns:1fr 110px auto}.stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Innovate<span>Fund.</span></div>
+  <button class="wallet" id="walletBtn" onclick="connectWallet()">เชื่อมต่อ Wallet</button>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Decentralized crowdfunding</div>
+      <h1>ไอเดียดี ๆ<br>เติบโตได้ด้วยความโปร่งใส</h1>
+      <p>สนับสนุนโครงการนวัตกรรมผ่าน Ethereum เงินทุนถูกเก็บไว้ใน Smart Contract และจ่ายตามความสำเร็จของแต่ละ Milestone</p>
+      <button class="btn" onclick="openCreate()">+ สร้างโครงการ</button>
+    </div>
+    <div class="hero-stat"><small>แพลตฟอร์มระดมทุนบน Ethereum</small><strong>Fund with Trust.</strong><small>ทุกธุรกรรมตรวจสอบได้บน Blockchain</small></div>
+  </section>
+
+  <div class="toolbar">
+    <h2>โครงการที่เปิดระดมทุน</h2>
+    <button class="btn dark" onclick="loadCampaigns()">↻ รีเฟรชข้อมูล</button>
+  </div>
+  <section class="grid" id="campaignGrid"><div class="empty">เชื่อมต่อ Wallet แล้วกดรีเฟรชเพื่อโหลดโครงการ</div></section>
+
+  <section class="section">
+    <h2>ภาพรวมการใช้งาน</h2>
+    <div class="panel">
+      <div class="stats">
+        <div class="stat"><small>เครือข่าย</small><strong id="networkStat">ยังไม่เชื่อมต่อ</strong></div>
+        <div class="stat"><small>Wallet ที่เชื่อมต่อ</small><strong id="walletStat" style="font-size:14px">-</strong></div>
+        <div class="stat"><small>จำนวนโครงการ</small><strong id="countStat">-</strong></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer">© 2026 InnovateFund · Blockchain Crowdfunding & Milestone Fund Management</footer>
+
+<!-- Create campaign modal -->
+<div class="modal" id="createModal">
+  <div class="modal-box">
+    <div class="modal-head"><h2>สร้างโครงการใหม่</h2><button class="close" onclick="closeModal('createModal')">✕</button></div>
+    <div class="notice">กำหนดเป้าหมาย ETH และแบ่งวงเงินสำหรับแต่ละ Milestone โดยยอดจัดสรรรวมต้องไม่เกินเป้าหมาย</div>
+    <div class="form-grid">
+      <div class="field full"><label>ชื่อโครงการ</label><input id="cName" placeholder="เช่น Smart IoT Agriculture"></div>
+      <div class="field full"><label>รายละเอียดโครงการ</label><textarea id="cDetails" placeholder="อธิบายแนวคิดและประโยชน์ของโครงการ"></textarea></div>
+      <div class="field"><label>เป้าหมาย (ETH)</label><input id="cGoal" type="number" min="0.001" step="0.001" placeholder="1"></div>
+      <div class="field"><label>ระยะเวลาระดมทุน (วัน)</label><input id="cDays" type="number" min="1" value="30"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:15px 0 10px"><b>Milestones</b><button class="btn light" onclick="addMilestone()">+ เพิ่มระยะงาน</button></div>
+    <div id="milestoneInputs"></div>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="createCampaign()">สร้าง Campaign</button>
+  </div>
+</div>
+
+<!-- Campaign detail modal -->
+<div class="modal" id="detailModal">
+  <div class="modal-box">
+    <div class="modal-head"><h2>รายละเอียดโครงการ</h2><button class="close" onclick="closeModal('detailModal')">✕</button></div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+  // 1) ใส่ Contract Address ที่ได้จากการ Deploy ใน Remix
+  const CONTRACT_ADDRESS = "0x9F835E05E8161aa3a5A3814C231cC01503Fe6Ffb";
+
+  // ABI เฉพาะฟังก์ชันที่หน้าเว็บเรียกใช้ จาก InnovateFund.sol
+  const ABI = [
+    "function campaignCount() view returns (uint256)",
+    "function createCampaign(string,string,uint256,uint256,string[],uint256[])",
+    "function contribute(uint256) payable",
+    "function getCampaign(uint256) view returns (address,string,string,uint256,uint256,uint256,uint256,uint256)",
+    "function requestMilestone(uint256,uint256,string)",
+    "function voteMilestone(uint256,uint256,bool)",
+    "function claimRefund(uint256)",
+    "function getMilestone(uint256,uint256) view returns (string,string,uint256,uint256,uint256,bool,bool)",
+    "function getContribution(uint256,address) view returns (uint256)",
+    "function hasVoted(uint256,uint256,address) view returns (bool)",
+    "event CampaignCreated(uint256 indexed campaignId,string name)",
+    "event Funded(uint256 indexed campaignId,address indexed supporter,uint256 amount)",
+    "event MilestoneRequested(uint256 indexed campaignId,uint256 indexed milestoneId)",
+    "event MilestoneApproved(uint256 indexed campaignId,uint256 indexed milestoneId)",
+    "event Refunded(uint256 indexed campaignId,address indexed supporter,uint256 amount)"
+  ];
+
+  let provider, signer, contract, account;
+  let campaignsCache = [];
+  const $ = id => document.getElementById(id);
+  const short = a => a ? a.slice(0,6)+"..."+a.slice(-4) : "-";
+  const eth = n => Number(ethers.formatEther(n)).toFixed(4).replace(/\.?0+$/,"");
+  const toast = msg => { $("toast").textContent=msg; $("toast").style.display="block"; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>$("toast").style.display="none",4200); };
+  const modal = id => $(id).classList.add("show");
+  function closeModal(id){$(id).classList.remove("show");}
+  function requireWallet(){if(!contract) throw new Error("กรุณาเชื่อมต่อ MetaMask ก่อน");}
+  function setBusy(btn,text){btn.disabled=true;btn.dataset.old=btn.textContent;btn.textContent=text;}
+  function resetBusy(btn){btn.disabled=false;btn.textContent=btn.dataset.old||"ยืนยัน";}
+
+  async function connectWallet(){
+    try{
+      if(!window.ethereum) throw new Error("ไม่พบ MetaMask กรุณาติดตั้งส่วนขยาย MetaMask");
+      provider=new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts",[]);
+      signer=await provider.getSigner(); account=await signer.getAddress();
+      const net=await provider.getNetwork();
+      $("walletBtn").textContent=short(account);
+      $("walletStat").textContent=short(account);
+      $("networkStat").textContent=net.chainId===11155111n?"Sepolia":"Chain ID "+net.chainId;
+      if(CONTRACT_ADDRESS==="ใส่_CONTRACT_ADDRESS_ที่นี่" || !ethers.isAddress(CONTRACT_ADDRESS)){
+        toast("เชื่อม Wallet แล้ว กรุณาใส่ Contract Address ในไฟล์ index.html");
+        return;
+      }
+      contract=new ethers.Contract(CONTRACT_ADDRESS,ABI,signer);
+      await loadCampaigns();
+      toast("เชื่อมต่อ Wallet สำเร็จ");
+    }catch(e){toast(e.shortMessage||e.message||"เชื่อมต่อไม่สำเร็จ");}
+  }
+
+  async function ensureSepolia(){
+    const net=await provider.getNetwork();
+    if(net.chainId!==11155111n) throw new Error("กรุณาเปลี่ยนเครือข่าย MetaMask เป็น Ethereum Sepolia");
+  }
+
+  async function loadCampaigns(){
+    try{
+      requireWallet();
+      const count=Number(await contract.campaignCount());
+      $("countStat").textContent=count;
+      const grid=$("campaignGrid");grid.innerHTML="";
+      campaignsCache=[];
+      if(count===0){grid.innerHTML='<div class="empty">ยังไม่มีโครงการ กด “สร้างโครงการ” เพื่อเริ่มต้น</div>';return;}
+      for(let i=0;i<count;i++){
+        const c=await contract.getCampaign(i);
+        const item={id:i,owner:c[0],name:c[1],details:c[2],goal:c[3],raised:c[4],deadline:Number(c[5]),remaining:Number(c[6]),milestoneCount:Number(c[7])};
+        campaignsCache.push(item);
+        const pct=item.goal===0n?0:Math.min(100,Number(item.raised*10000n/item.goal)/100);
+        const ended=item.remaining===0;
+        const html=`
+          <article class="card campaign-card">
+            <span class="tag">${ended?"สิ้นสุดระยะเวลา":"กำลังดำเนินการ"}</span>
+            <h3>${escapeHtml(item.name)}</h3><div class="desc">${escapeHtml(item.details||"ไม่มีรายละเอียด")}</div>
+            <div class="progress"><span style="width:${pct}%"></span></div>
+            <div class="numbers"><span><b>${eth(item.raised)} ETH</b> ระดมทุนแล้ว</span><span>${pct.toFixed(1)}%</span></div>
+            <div class="numbers" style="margin-top:7px"><span>เป้าหมาย ${eth(item.goal)} ETH</span><span>${ended?"หมดเวลา":formatTime(item.remaining)}</span></div>
+            <div class="card-bottom"><small class="muted">${item.milestoneCount} Milestones</small><button class="btn dark" onclick="showCampaign(${i})">ดูรายละเอียด</button></div>
+          </article>`;
+        grid.insertAdjacentHTML("beforeend",html);
+      }
+    }catch(e){$("campaignGrid").innerHTML='<div class="empty">โหลดข้อมูลไม่สำเร็จ: '+escapeHtml(e.shortMessage||e.message)+'</div>';}
+  }
+
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function formatTime(sec){const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600);return d?`${d} วัน ${h} ชม.`:`${h} ชม. ${Math.floor(sec%3600/60)} นาที`;}
+
+  function openCreate(){
+    if(!contract){toast("กรุณาเชื่อมต่อ Wallet ก่อน");return;}
+    $("milestoneInputs").innerHTML="";addMilestone();addMilestone();modal("createModal");
+  }
+  function addMilestone(){
+    const row=document.createElement("div");row.className="milestone-row";
+    row.innerHTML='<input class="m-desc" placeholder="รายละเอียดระยะงาน"><input class="m-amount" type="number" min="0.001" step="0.001" placeholder="จำนวน ETH"><button class="remove" onclick="this.parentElement.remove()">✕</button>';
+    $("milestoneInputs").appendChild(row);
+  }
+
+  async function createCampaign(){
+    const btn=event.currentTarget;
+    try{
+      requireWallet();await ensureSepolia();
+      const name=$("cName").value.trim(),details=$("cDetails").value.trim();
+      const goal=$("cGoal").value,days=$("cDays").value;
+      const rows=[...document.querySelectorAll(".milestone-row")];
+      const descriptions=rows.map(r=>r.querySelector(".m-desc").value.trim());
+      const amounts=rows.map(r=>r.querySelector(".m-amount").value);
+      if(!name||!goal||!days||rows.length===0||descriptions.some(x=>!x)||amounts.some(x=>!x||Number(x)<=0))throw new Error("กรุณากรอกข้อมูลโครงการและ Milestone ให้ครบ");
+      const total=amounts.reduce((s,x)=>s+Number(x),0);
+      if(total>Number(goal))throw new Error("ยอดจัดสรร Milestone รวมต้องไม่เกินเป้าหมาย");
+      setBusy(btn,"กำลังส่งธุรกรรม...");
+      const tx=await contract.createCampaign(name,details,ethers.parseEther(goal),BigInt(days)*86400n,descriptions,amounts.map(x=>ethers.parseEther(x)));
+      toast("ส่งคำขอสร้างโครงการแล้ว กรุณารอ Blockchain ยืนยัน");
+      await tx.wait();closeModal("createModal");await loadCampaigns();toast("สร้างโครงการสำเร็จ");
+    }catch(e){toast(e.shortMessage||e.reason||e.message||"เกิดข้อผิดพลาด");}
+    finally{resetBusy(btn);}
+  }
+
+  async function showCampaign(id){
+    try{
+      requireWallet();
+      const c=await contract.getCampaign(id);
+      const contribution=await contract.getContribution(id,account);
+      const ended=Number(c[6])===0;
+      const pct=c[3]===0n?0:Math.min(100,Number(c[4]*10000n/c[3])/100);
+      let html=`
+        <div class="detail-title"><div><span class="tag">Campaign #${id}</span><h2 style="margin:10px 0 5px">${escapeHtml(c[1])}</h2><p class="muted" style="line-height:1.6">${escapeHtml(c[2])}</p></div></div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+        <div class="numbers"><b>${eth(c[4])} ETH</b><span>เป้าหมาย ${eth(c[3])} ETH (${pct.toFixed(1)}%)</span></div>
+        <p class="muted" style="font-size:12px">เจ้าของ: ${short(c[0])} · ${ended?"หมดเวลาระดมทุน":"เหลือ "+formatTime(Number(c[6]))}</p>
+        <div class="notice">ยอดสนับสนุนของ Wallet นี้: <b>${eth(contribution)} ETH</b></div>
+        <div class="actions"><input id="contributeAmount" type="number" min="0.001" step="0.001" placeholder="จำนวน ETH ที่ต้องการสนับสนุน"><button class="btn" onclick="contribute(${id})">สนับสนุน</button><button class="btn light" onclick="refund(${id})">ขอคืนเงิน</button></div>
+        <h3 style="margin:23px 0 8px">Milestone</h3>`;
+      for(let j=0;j<Number(c[7]);j++){
+        const m=await contract.getMilestone(id,j);
+        const voted=await contract.hasVoted(id,j,account);
+        const isOwner=c[0].toLowerCase()===account.toLowerCase();
+        const status=m[6]?"จ่ายเงินแล้ว":m[5]?"รออนุมัติ":"ยังไม่ส่งคำขอ";
+        html+=`<div class="milestone">
+          <div class="milestone-top"><b>ระยะที่ ${j+1}: ${escapeHtml(m[0])}</b><span class="status ${m[6]?"done":m[5]?"wait":""}">${status}</span></div>
+          <p class="muted" style="font-size:12px">วงเงิน ${eth(m[2])} ETH · เห็นชอบ ${eth(m[3])} ETH · ไม่เห็นชอบ ${eth(m[4])} ETH</p>
+          ${m[1]?`<p style="font-size:12px;word-break:break-all">หลักฐาน: ${escapeHtml(m[1])}</p>`:""}
+          ${isOwner&&!m[5]&&!m[6]?`<div class="actions"><input id="proof-${j}" placeholder="URL หลักฐานความสำเร็จ"><button class="btn" onclick="requestMilestone(${id},${j})">ส่งคำขอเบิก</button></div>`:""}
+          ${m[5]&&!m[6]?`<div class="actions"><button class="btn" ${voted||contribution===0n?"disabled":""} onclick="vote(${id},${j},true)">✓ อนุมัติ</button><button class="btn light" ${voted||contribution===0n?"disabled":""} onclick="vote(${id},${j},false)">ไม่อนุมัติ</button><small class="muted">${voted?"คุณโหวตแล้ว":contribution===0n?"เฉพาะผู้สนับสนุนเท่านั้นที่โหวตได้":"โหวตได้หนึ่งครั้ง"}</small></div>`:""}
+        </div>`;
+      }
+      $("detailContent").innerHTML=html;modal("detailModal");
+    }catch(e){toast(e.shortMessage||e.message||"ไม่สามารถโหลดรายละเอียดได้");}
+  }
+
+  async function contribute(id){
+    const amount=$("contributeAmount").value;
+    try{requireWallet();await ensureSepolia();if(!amount||Number(amount)<=0)throw new Error("กรุณาระบุจำนวน ETH");
+      const tx=await contract.contribute(id,{value:ethers.parseEther(amount)});toast("กำลังส่ง ETH...");await tx.wait();toast("สนับสนุนโครงการสำเร็จ");await showCampaign(id);await loadCampaigns();
+    }catch(e){toast(e.shortMessage||e.reason||e.message);}
+  }
+  async function requestMilestone(id,j){
+    const proof=$("proof-"+j).value.trim();
+    try{requireWallet();await ensureSepolia();if(!proof)throw new Error("กรุณาใส่ URL หลักฐาน");
+      const tx=await contract.requestMilestone(id,j,proof);toast("ส่งคำขอแล้ว...");await tx.wait();toast("ส่งคำขอ Milestone สำเร็จ");await showCampaign(id);
+    }catch(e){toast(e.shortMessage||e.reason||e.message);}
+  }
+  async function vote(id,j,approve){
+    try{requireWallet();await ensureSepolia();const tx=await contract.voteMilestone(id,j,approve);toast("บันทึกคะแนนโหวตแล้ว...");await tx.wait();toast("โหวตสำเร็จ");await showCampaign(id);await loadCampaigns();}
+    catch(e){toast(e.shortMessage||e.reason||e.message);}
+  }
+  async function refund(id){
+    try{requireWallet();await ensureSepolia();const tx=await contract.claimRefund(id);toast("กำลังดำเนินการคืนเงิน...");await tx.wait();toast("คืนเงินสำเร็จ");await showCampaign(id);await loadCampaigns();}
+    catch(e){toast(e.shortMessage||e.reason||e.message);}
+  }
+
+  if(window.ethereum){
+    window.ethereum.on("accountsChanged",()=>location.reload());
+    window.ethereum.on("chainChanged",()=>location.reload());
+  }
+</script>
+</body>
+</html>
